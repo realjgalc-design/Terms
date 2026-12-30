@@ -103,6 +103,21 @@
             android:theme="@style/Theme.TermuxApp.DayNight.NoActionBar" />
 
         <activity
+            android:name=".app.ssh.SshManagerActivity"
+            android:exported="false"
+            android:label="@string/ssh_title"
+            android:parentActivityName=".app.TermuxActivity"
+            android:theme="@style/Theme.TermuxApp.DayNight.DarkActionBar" />
+
+        <!-- Not exported: started by the app itself and by `am start` from Termux shells, which run as the app's own uid. -->
+        <activity
+            android:name=".app.files.FileTransferActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="${TERMUX_PACKAGE_NAME}.filetransfer"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".shared.activities.ReportActivity"
             android:theme="@style/Theme.MarkdownViewActivity.DayNight"
             android:documentLaunchMode="intoExisting" />

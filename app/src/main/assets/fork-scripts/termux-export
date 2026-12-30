@@ -1,0 +1,31 @@
+#!@TERMUX_PREFIX@/bin/sh
+# termux-export: save files or folders from Termux to a place chosen in the Android file picker.
+# Installed by the Termux app.
+if [ $# -eq 0 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+	cat <<USAGE
+Usage: termux-export PATH...
+Opens the Android file picker once for each PATH. For a file you choose where to
+save it (Downloads, Drive, SD card, ...). For a folder you choose a destination
+folder and the whole folder is copied into it.
+USAGE
+	[ $# -eq 0 ] && exit 1 || exit 0
+fi
+rc=0
+for p in "$@"; do
+	case "$p" in /*) abs="$p" ;; *) abs="$PWD/$p" ;; esac
+	if [ ! -e "$abs" ]; then echo "termux-export: no such file: $p" >&2; rc=1; continue; fi
+	res="${TMPDIR:-@TERMUX_PREFIX@/tmp}/termux-export.$$"
+	rm -f "$res" "$res.part"
+	trap 'rm -f "$res" "$res.part"; exit 130' INT TERM
+	am start -n "@PACKAGE@/com.termux.app.files.FileTransferActivity" -a "@PACKAGE@.app.action.EXPORT" \
+		--es path "$abs" --es result_file "$res" >/dev/null 2>&1 || { echo "termux-export: could not open the file picker" >&2; exit 1; }
+	while [ ! -f "$res" ]; do sleep 0.3; done
+	status="$(head -n 1 "$res")"
+	rm -f "$res"
+	case "$status" in
+		OK) echo "exported: $p" ;;
+		CANCELLED) echo "termux-export: cancelled: $p" >&2; rc=2 ;;
+		*) echo "termux-export: $p: $status" >&2; rc=1 ;;
+	esac
+done
+exit $rc

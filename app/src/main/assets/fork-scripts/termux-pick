@@ -1,0 +1,44 @@
+#!@TERMUX_PREFIX@/bin/sh
+# termux-pick: copy files chosen in the Android file picker into a folder.
+# Installed by the Termux app. Prints the path of each copied file.
+usage() {
+	cat <<USAGE
+Usage: termux-pick [-d] [-m MIME] [DEST_DIR]
+Open the Android file picker (Drive, Downloads, SD card, USB, ...) and copy the
+chosen files into DEST_DIR (default: the current directory).
+  -d, --folder   pick a whole folder instead of files
+  -m, --mime T   only offer files of this type, e.g. image/* or application/pdf
+Exit status: 0 copied, 2 cancelled, 1 error.
+USAGE
+	exit "${1:-0}"
+}
+action=IMPORT_FILES
+mime=
+while [ $# -gt 0 ]; do
+	case "$1" in
+		-d|--folder) action=IMPORT_FOLDER ;;
+		-m|--mime) shift; [ $# -gt 0 ] || usage 1; mime="$1" ;;
+		-h|--help) usage 0 ;;
+		--) shift; break ;;
+		-*) echo "termux-pick: unknown option $1" >&2; usage 1 ;;
+		*) break ;;
+	esac
+	shift
+done
+dest="$(cd "${1:-.}" 2>/dev/null && pwd)" || { echo "termux-pick: no such folder: $1" >&2; exit 1; }
+res="${TMPDIR:-@TERMUX_PREFIX@/tmp}/termux-pick.$$"
+rm -f "$res" "$res.part"
+trap 'rm -f "$res" "$res.part"; exit 130' INT TERM
+set -- -n "@PACKAGE@/com.termux.app.files.FileTransferActivity" -a "@PACKAGE@.app.action.$action" \
+	--es dir "$dest" --es result_file "$res"
+[ -n "$mime" ] && set -- "$@" --es mime "$mime"
+am start "$@" >/dev/null 2>&1 || { echo "termux-pick: could not open the file picker" >&2; exit 1; }
+while [ ! -f "$res" ]; do sleep 0.3; done
+status="$(head -n 1 "$res")"
+tail -n +2 "$res"
+rm -f "$res"
+case "$status" in
+	OK) exit 0 ;;
+	CANCELLED) echo "termux-pick: cancelled" >&2; exit 2 ;;
+	*) echo "termux-pick: $status" >&2; exit 1 ;;
+esac

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="8dp">
+
+        <EditText
+            android:id="@+id/ssh_field_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_name"
+            android:importantForAutofill="no"
+            android:inputType="text" />
+
+        <EditText
+            android:id="@+id/ssh_field_host"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_host"
+            android:importantForAutofill="no"
+            android:inputType="textUri" />
+
+        <EditText
+            android:id="@+id/ssh_field_port"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_port"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/ssh_field_user"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_user"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions" />
+
+        <EditText
+            android:id="@+id/ssh_field_identity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_identity"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions" />
+
+        <TextView
+            android:id="@+id/ssh_advanced_toggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="12dp"
+            android:text="@string/ssh_advanced"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/ssh_advanced_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+        <EditText
+            android:id="@+id/ssh_field_jump"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_jump"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions" />
+
+        <EditText
+            android:id="@+id/ssh_field_local_forwards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_local_forwards"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions" />
+
+        <EditText
+            android:id="@+id/ssh_field_dynamic_forwards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_dynamic_forwards"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions" />
+
+        <EditText
+            android:id="@+id/ssh_field_remote_command"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_remote_command"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions" />
+
+        <EditText
+            android:id="@+id/ssh_field_extra_args"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_extra_args"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions" />
+
+        <CheckBox
+            android:id="@+id/ssh_check_keepalive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ssh_label_keepalive" />
+
+        <CheckBox
+            android:id="@+id/ssh_check_compression"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ssh_label_compression" />
+
+        <CheckBox
+            android:id="@+id/ssh_check_agent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ssh_label_agent" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

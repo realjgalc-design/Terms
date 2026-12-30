@@ -235,4 +235,65 @@
     <!-- Donate Preference -->
     <string name="donate_preference_title">Donate</string>
 
+
+    <!-- Fork: SSH connection manager -->
+    <string name="action_ssh_connections">SSH</string>
+    <string name="action_files">Files</string>
+    <string name="action_context_ssh_connections">SSH connections</string>
+    <string name="action_context_files">Import / export files</string>
+    <string name="ssh_title">SSH connections</string>
+    <string name="ssh_title_add">New connection</string>
+    <string name="ssh_title_edit">Edit connection</string>
+    <string name="ssh_empty">No saved connections yet.\n\nTap Add to save one. Each saved connection also works in the shell as ssh, sftp, scp or rsync with its alias, through ~/.ssh/config.</string>
+    <string name="ssh_action_add">Add</string>
+    <string name="ssh_action_generate_key">Generate key</string>
+    <string name="ssh_action_connect">Connect</string>
+    <string name="ssh_action_sftp">Open SFTP</string>
+    <string name="ssh_action_copy_id">Copy my key to this server</string>
+    <string name="ssh_action_edit">Edit</string>
+    <string name="ssh_action_duplicate">Duplicate</string>
+    <string name="ssh_action_pin">Add to home screen</string>
+    <string name="ssh_action_delete">Delete</string>
+    <string name="ssh_action_save">Save</string>
+    <string name="ssh_confirm_delete">Delete \"%1$s\"?</string>
+    <string name="ssh_advanced">Advanced ▾</string>
+    <string name="ssh_hint_name">Name (optional)</string>
+    <string name="ssh_hint_host">Host, or user@host:port</string>
+    <string name="ssh_hint_port">Port</string>
+    <string name="ssh_hint_user">User</string>
+    <string name="ssh_hint_identity">Private key, e.g. .ssh/id_ed25519 (optional)</string>
+    <string name="ssh_hint_jump">Jump host, e.g. user@bastion (optional)</string>
+    <string name="ssh_hint_local_forwards">Local forwards, e.g. 8080:localhost:80, 5901:localhost:5901</string>
+    <string name="ssh_hint_dynamic_forwards">SOCKS proxy ports, e.g. 1080</string>
+    <string name="ssh_hint_remote_command">Run after login, e.g. tmux new -A -s main</string>
+    <string name="ssh_hint_extra_args">Extra ssh arguments</string>
+    <string name="ssh_label_keepalive">Keep alive (survives flaky mobile networks better)</string>
+    <string name="ssh_label_compression">Compression</string>
+    <string name="ssh_label_agent">Forward SSH agent</string>
+    <string name="ssh_error_host">Enter a host name or IP address</string>
+    <string name="ssh_error_port">Port must be between 1 and 65535</string>
+    <string name="ssh_error_save">Could not save: %1$s</string>
+    <string name="ssh_error_connection_not_found">That saved connection no longer exists</string>
+    <string name="ssh_error_invalid_connection">That saved connection has no valid host</string>
+    <string name="ssh_error_shortcuts_unsupported">Your launcher does not support pinned shortcuts</string>
+    <string name="ssh_session_name_keygen">ssh-keygen</string>
+
+    <!-- Fork: file picker -->
+    <string name="files_title">Files</string>
+    <string name="files_action_import_files">Import files into %1$s</string>
+    <string name="files_action_import_folder">Import a folder into %1$s</string>
+    <string name="files_action_export">Export a file or folder…</string>
+    <string name="files_action_export_this_folder">Export this folder</string>
+    <string name="files_action_browse_home">Open Termux home in the Files app</string>
+    <string name="files_msg_copying">Copying…</string>
+    <string name="files_msg_exported">Exported %1$s</string>
+    <plurals name="files_msg_imported">
+        <item quantity="one">Imported %1$d item into %2$s</item>
+        <item quantity="other">Imported %1$d items into %2$s</item>
+    </plurals>
+    <string name="files_error_not_dir">Not a folder: %1$s</string>
+    <string name="files_error_not_found">No such file: %1$s</string>
+    <string name="files_error_no_picker">No file picker is available on this device</string>
+    <string name="files_error_no_files_app">No Files app could open the Termux home</string>
+    <string name="files_error_transfer">Copy failed: %1$s</string>
 </resources>

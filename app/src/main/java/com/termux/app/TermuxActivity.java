@@ -28,6 +28,10 @@ import android.widget.Toast;
 
 import com.termux.R;
 import com.termux.app.api.file.FileReceiverActivity;
+import com.termux.app.files.FilesMenu;
+import com.termux.app.files.ForkHelperScripts;
+import com.termux.app.ssh.SshLauncher;
+import com.termux.app.ssh.SshManagerActivity;
 import com.termux.app.terminal.TermuxActivityRootView;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.terminal.io.TermuxTerminalExtraKeys;
@@ -188,6 +192,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private static final int CONTEXT_MENU_HELP_ID = 7;
     private static final int CONTEXT_MENU_SETTINGS_ID = 8;
     private static final int CONTEXT_MENU_REPORT_ID = 9;
+    private static final int CONTEXT_MENU_SSH_CONNECTIONS_ID = 12;
+    private static final int CONTEXT_MENU_FILES_ID = 13;
 
     private static final String ARG_TERMINAL_TOOLBAR_TEXT_INPUT = "terminal_toolbar_text_input";
     private static final String ARG_ACTIVITY_RECREATED = "activity_recreated";
@@ -246,6 +252,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         setTerminalToolbarView(savedInstanceState);
 
         setSettingsButtonView();
+
+        setForkButtonsView();
 
         setNewSessionButtonView();
 
@@ -404,6 +412,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                             launchFailsafe = intent.getExtras().getBoolean(TERMUX_ACTIVITY.EXTRA_FAILSAFE_SESSION, false);
                         }
                         mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null);
+                        ForkHelperScripts.installAsync(TermuxActivity.this);
+                        // A saved SSH connection shortcut opened on a cold start: open it after the first shell.
+                        if (!launchFailsafe) SshLauncher.handleIntent(TermuxActivity.this, intent);
                     } catch (WindowManager.BadTokenException e) {
                         // Activity finished - ignore.
                     }
@@ -416,7 +427,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             // If termux was started from launcher "New session" shortcut and activity is recreated,
             // then the original intent will be re-delivered, resulting in a new session being re-added
             // each time.
-            if (!mIsActivityRecreated && intent != null && Intent.ACTION_RUN.equals(intent.getAction())) {
+            ForkHelperScripts.installAsync(this);
+            if (!mIsActivityRecreated && SshLauncher.isSshIntent(intent)) {
+                SshLauncher.handleIntent(this, intent);
+            } else if (!mIsActivityRecreated && intent != null && Intent.ACTION_RUN.equals(intent.getAction())) {
                 // Android 7.1 app shortcut from res/xml/shortcuts.xml.
                 boolean isFailSafe = intent.getBooleanExtra(TERMUX_ACTIVITY.EXTRA_FAILSAFE_SESSION, false);
                 mTermuxTerminalSessionActivityClient.addNewSession(isFailSafe, null);
@@ -570,6 +584,35 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         });
     }
 
+    private void setForkButtonsView() {
+        findViewById(R.id.ssh_manager_button).setOnClickListener(v -> {
+            getDrawer().closeDrawers();
+            ActivityUtils.startActivity(this, new Intent(this, SshManagerActivity.class));
+        });
+        findViewById(R.id.files_button).setOnClickListener(v -> {
+            getDrawer().closeDrawers();
+            showFilesMenu();
+        });
+    }
+
+    private void showFilesMenu() {
+        TerminalSession session = getCurrentSession();
+        FilesMenu.show(this, session != null ? session.getCwd() : null);
+    }
+
+    /**
+     * The activity is singleTask, so SSH shortcuts and the connection manager arrive here when
+     * the activity already exists.
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (SshLauncher.isSshIntent(intent)) {
+            if (mTermuxService != null) SshLauncher.handleIntent(this, intent);
+            else setIntent(intent); // Handled in onServiceConnected().
+        }
+    }
+
     private void setNewSessionButtonView() {
         View newSessionButton = findViewById(R.id.new_session_button);
         newSessionButton.setOnClickListener(v -> mTermuxTerminalSessionActivityClient.addNewSession(false, null));
@@ -643,6 +686,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             menu.add(Menu.NONE, CONTEXT_MENU_AUTOFILL_PASSWORD, Menu.NONE, R.string.action_autofill_password);
         menu.add(Menu.NONE, CONTEXT_MENU_RESET_TERMINAL_ID, Menu.NONE, R.string.action_reset_terminal);
         menu.add(Menu.NONE, CONTEXT_MENU_KILL_PROCESS_ID, Menu.NONE, getResources().getString(R.string.action_kill_process, getCurrentSession().getPid())).setEnabled(currentSession.isRunning());
+        menu.add(Menu.NONE, CONTEXT_MENU_SSH_CONNECTIONS_ID, Menu.NONE, R.string.action_context_ssh_connections);
+        menu.add(Menu.NONE, CONTEXT_MENU_FILES_ID, Menu.NONE, R.string.action_context_files);
         menu.add(Menu.NONE, CONTEXT_MENU_STYLING_ID, Menu.NONE, R.string.action_style_terminal);
         menu.add(Menu.NONE, CONTEXT_MENU_TOGGLE_KEEP_SCREEN_ON, Menu.NONE, R.string.action_toggle_keep_screen_on).setCheckable(true).setChecked(mPreferences.shouldKeepScreenOn());
         menu.add(Menu.NONE, CONTEXT_MENU_HELP_ID, Menu.NONE, R.string.action_open_help);
@@ -682,6 +727,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 return true;
             case CONTEXT_MENU_KILL_PROCESS_ID:
                 showKillSessionDialog(session);
+                return true;
+            case CONTEXT_MENU_SSH_CONNECTIONS_ID:
+                ActivityUtils.startActivity(this, new Intent(this, SshManagerActivity.class));
+                return true;
+            case CONTEXT_MENU_FILES_ID:
+                showFilesMenu();
                 return true;
             case CONTEXT_MENU_STYLING_ID:
                 showStylingDialog();

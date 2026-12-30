@@ -1,0 +1,36 @@
+#!@TERMUX_PREFIX@/bin/sh
+# vnc: open a remote VNC desktop in the Termux:X11 window. Installed by the Termux app.
+usage() {
+	cat <<USAGE
+Usage: vnc [--ssh HOST] [--no-show] SERVER[:DISPLAY|::PORT] [vncviewer options]
+Opens TigerVNC's viewer inside Termux:X11 (started automatically).
+  --ssh HOST  tunnel through SSH first; HOST can be a saved connection alias,
+              and SERVER is then as seen from that host (often localhost:1)
+  --no-show   do not switch to the X11 window
+Examples:  vnc 192.168.1.20:1     vnc --ssh homelab localhost:1
+USAGE
+	exit "${1:-0}"
+}
+via=
+x11opts=
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--ssh) shift; [ $# -gt 0 ] || usage 1; via="$1" ;;
+		--no-show) x11opts=--no-show ;;
+		-h|--help) usage 0 ;;
+		*) break ;;
+	esac
+	shift
+done
+[ $# -gt 0 ] || usage 1
+if ! command -v vncviewer >/dev/null 2>&1; then
+	echo "vnc: vncviewer is not installed (package tigervnc)." >&2
+	printf 'Install it now? [Y/n] '
+	read -r answer
+	case "$answer" in n*|N*) exit 1 ;; esac
+	pkg install -y x11-repo && pkg install -y tigervnc || exit 1
+fi
+if [ -n "$via" ]; then
+	exec x11 $x11opts vncviewer -via "$via" "$@"
+fi
+exec x11 $x11opts vncviewer "$@"
