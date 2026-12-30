@@ -32,6 +32,7 @@ import com.termux.app.files.FilesMenu;
 import com.termux.app.files.ForkHelperScripts;
 import com.termux.app.ssh.SshLauncher;
 import com.termux.app.ssh.SshManagerActivity;
+import com.termux.app.ssh.SshSessionTracker;
 import com.termux.app.terminal.TermuxActivityRootView;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.terminal.io.TermuxTerminalExtraKeys;
@@ -194,6 +195,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private static final int CONTEXT_MENU_REPORT_ID = 9;
     private static final int CONTEXT_MENU_SSH_CONNECTIONS_ID = 12;
     private static final int CONTEXT_MENU_FILES_ID = 13;
+    private static final int CONTEXT_MENU_X11_ID = 14;
 
     private static final String ARG_TERMINAL_TOOLBAR_TEXT_INPUT = "terminal_toolbar_text_input";
     private static final String ARG_ACTIVITY_RECREATED = "activity_recreated";
@@ -413,8 +415,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                         }
                         mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null);
                         ForkHelperScripts.installAsync(TermuxActivity.this);
-                        // A saved SSH connection shortcut opened on a cold start: open it after the first shell.
-                        if (!launchFailsafe) SshLauncher.handleIntent(TermuxActivity.this, intent);
+                        if (!launchFailsafe) {
+                            // Saved SSH tabs lost when Android killed the app: offer to reopen them.
+                            offerSshSessionRestore();
+                            // A saved SSH connection shortcut opened on a cold start: open it after the first shell.
+                            SshLauncher.handleIntent(TermuxActivity.this, intent);
+                        }
                     } catch (WindowManager.BadTokenException e) {
                         // Activity finished - ignore.
                     }
@@ -595,6 +601,27 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         });
     }
 
+    private void offerSshSessionRestore() {
+        final java.util.List<SshSessionTracker.Entry> pending = SshSessionTracker.takePending(this);
+        if (pending.isEmpty()) return;
+        StringBuilder names = new StringBuilder();
+        for (SshSessionTracker.Entry e : pending) {
+            com.termux.app.ssh.SshConnection c = com.termux.app.ssh.SshConnectionStore.get(e.connectionId);
+            if (c == null) continue;
+            names.append("• ").append(c.getDisplayName());
+            if (SshLauncher.MODE_SFTP.equals(e.mode)) names.append(" (SFTP)");
+            names.append('\n');
+        }
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.ssh_restore_title)
+            .setMessage(getString(R.string.ssh_restore_message, names.toString().trim()))
+            .setPositiveButton(R.string.ssh_restore_action, (d, w) -> {
+                for (SshSessionTracker.Entry e : pending) SshLauncher.open(this, e.connectionId, e.mode);
+            })
+            .setNegativeButton(R.string.ssh_restore_dismiss, null)
+            .show();
+    }
+
     private void showFilesMenu() {
         TerminalSession session = getCurrentSession();
         FilesMenu.show(this, session != null ? session.getCwd() : null);
@@ -688,6 +715,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         menu.add(Menu.NONE, CONTEXT_MENU_KILL_PROCESS_ID, Menu.NONE, getResources().getString(R.string.action_kill_process, getCurrentSession().getPid())).setEnabled(currentSession.isRunning());
         menu.add(Menu.NONE, CONTEXT_MENU_SSH_CONNECTIONS_ID, Menu.NONE, R.string.action_context_ssh_connections);
         menu.add(Menu.NONE, CONTEXT_MENU_FILES_ID, Menu.NONE, R.string.action_context_files);
+        menu.add(Menu.NONE, CONTEXT_MENU_X11_ID, Menu.NONE, R.string.action_context_x11);
         menu.add(Menu.NONE, CONTEXT_MENU_STYLING_ID, Menu.NONE, R.string.action_style_terminal);
         menu.add(Menu.NONE, CONTEXT_MENU_TOGGLE_KEEP_SCREEN_ON, Menu.NONE, R.string.action_toggle_keep_screen_on).setCheckable(true).setChecked(mPreferences.shouldKeepScreenOn());
         menu.add(Menu.NONE, CONTEXT_MENU_HELP_ID, Menu.NONE, R.string.action_open_help);
@@ -733,6 +761,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 return true;
             case CONTEXT_MENU_FILES_ID:
                 showFilesMenu();
+                return true;
+            case CONTEXT_MENU_X11_ID:
+                // Start the X server and open its window, leaving a shell with DISPLAY set.
+                mTermuxTerminalSessionActivityClient.addNewSessionWithCommand(
+                    TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/sh",
+                    new String[]{"-c", "x11 && exec login"}, "X11");
                 return true;
             case CONTEXT_MENU_STYLING_ID:
                 showStylingDialog();

@@ -241,6 +241,7 @@
     <string name="action_files">Files</string>
     <string name="action_context_ssh_connections">SSH connections</string>
     <string name="action_context_files">Import / export files</string>
+    <string name="action_context_x11">Open X11 desktop</string>
     <string name="ssh_title">SSH connections</string>
     <string name="ssh_title_add">New connection</string>
     <string name="ssh_title_edit">Edit connection</string>
@@ -270,6 +271,21 @@
     <string name="ssh_label_keepalive">Keep alive (survives flaky mobile networks better)</string>
     <string name="ssh_label_compression">Compression</string>
     <string name="ssh_label_agent">Forward SSH agent</string>
+    <string name="ssh_hint_passphrase">Key passphrase, saved encrypted (optional)</string>
+    <string name="ssh_hint_passphrase_saved">Passphrase saved. Type to replace it</string>
+    <string name="ssh_label_passphrase_locked">Ask for fingerprint or screen lock before using it</string>
+    <string name="ssh_label_forget_passphrase">Forget the saved passphrase</string>
+    <string name="ssh_label_mosh">Use mosh (stays connected across network changes and sleep)</string>
+    <string name="ssh_action_connect_plain">Connect with plain SSH</string>
+    <string name="ssh_action_vnc_servers">VNC servers</string>
+    <string name="ssh_unlock_title">Unlock key for %1$s</string>
+    <string name="ssh_unlock_save_title">Confirm to save the passphrase</string>
+    <string name="ssh_error_secret">Could not save the passphrase: %1$s</string>
+    <string name="ssh_note_locked_not_in_picker">Locked passphrases are not available to SFTP in the file picker; untick the fingerprint option if you want this server there.</string>
+    <string name="ssh_restore_title">Reopen SSH sessions?</string>
+    <string name="ssh_restore_message">These connections were open when Termux was closed by Android:\n\n%1$s</string>
+    <string name="ssh_restore_action">Reopen</string>
+    <string name="ssh_restore_dismiss">Not now</string>
     <string name="ssh_error_host">Enter a host name or IP address</string>
     <string name="ssh_error_port">Port must be between 1 and 65535</string>
     <string name="ssh_error_save">Could not save: %1$s</string>
@@ -296,4 +312,28 @@
     <string name="files_error_no_picker">No file picker is available on this device</string>
     <string name="files_error_no_files_app">No Files app could open the Termux home</string>
     <string name="files_error_transfer">Copy failed: %1$s</string>
+
+    <!-- Fork: native VNC viewer -->
+    <string name="vnc_title">VNC servers</string>
+    <string name="vnc_title_add">New VNC server</string>
+    <string name="vnc_title_edit">Edit VNC server</string>
+    <string name="vnc_empty">No saved VNC servers.\n\nTap Add. To reach a desktop that only listens on localhost, pick a saved SSH connection under \"Connect through\" and use localhost:1 as the address.</string>
+    <string name="vnc_hint_name">Name (optional)</string>
+    <string name="vnc_hint_address">Address, e.g. 192.168.1.20:1 or host::5901</string>
+    <string name="vnc_hint_password">VNC password (optional, saved encrypted)</string>
+    <string name="vnc_label_via">Connect through</string>
+    <string name="vnc_via_direct">Direct (no SSH tunnel)</string>
+    <string name="vnc_label_view_only">View only</string>
+    <string name="vnc_connecting">Connecting to %1$s…</string>
+    <string name="vnc_disconnected">The server closed the connection.</string>
+    <string name="vnc_password_prompt">This server needs a VNC password.</string>
+    <string name="vnc_password_hint">Password</string>
+    <string name="vnc_password_remember">Remember (encrypted on this device)</string>
+    <string name="vnc_connect">Connect</string>
+    <string name="vnc_retry">Retry</string>
+    <string name="vnc_key_keyboard">Keyboard</string>
+    <string name="vnc_key_pan">Pan</string>
+    <string name="vnc_key_mouse">Mouse</string>
+    <string name="vnc_key_paste">Paste</string>
+    <string name="vnc_key_disconnect">Disconnect</string>
 </resources>

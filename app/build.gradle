@@ -12,6 +12,10 @@ ext {
     packageVariant = System.getenv("TERMUX_PACKAGE_VARIANT") ?: "apt-android-7" // Default: "apt-android-7"
 }
 
+// Fork: Termux:X11 is built into the app when its source is checked out at external/termux-x11
+// (see scripts/setup-embedded-x11.sh and settings.gradle). Otherwise the separate Termux:X11 app is used.
+def embedX11 = rootProject.findProject(':lorie') != null
+
 android {
     namespace "com.termux"
 
@@ -36,12 +40,22 @@ android {
         implementation "io.noties.markwon:recycler:$markwonVersion"
         implementation 'com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava'
 
+        // Fork: fingerprint unlock for saved passphrases, and SSH/SFTP for the file picker provider and VNC tunnels.
+        implementation "androidx.biometric:biometric:1.1.0"
+        implementation "com.hierynomus:sshj:0.39.0"
+        implementation "org.bouncycastle:bcprov-jdk18on:1.78.1"
+        implementation "org.bouncycastle:bcpkix-jdk18on:1.78.1"
+        implementation "org.slf4j:slf4j-nop:2.0.13"
+
+        if (embedX11) implementation project(":lorie")
+
         implementation project(":terminal-view")
         implementation project(":termux-shared")
     }
 
     defaultConfig {
-        minSdkVersion project.properties.minSdkVersion.toInteger()
+        // Embedded Termux:X11 needs Android 7.
+        minSdkVersion embedX11 ? Math.max(24, project.properties.minSdkVersion.toInteger()) : project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
         versionCode 118
         versionName "0.118.0"
@@ -49,6 +63,7 @@ android {
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
 
+        buildConfigField "boolean", "EMBEDDED_X11", embedX11.toString()
         buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"" + project.ext.packageVariant + "\"" // Used by TermuxApplication class
 
         manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.termux"
@@ -98,6 +113,9 @@ android {
         }
     }
 
+    // TermuxApplication's base class: Termux:X11's LorieApp when it is embedded, else Application.
+    sourceSets.main.java.srcDirs += embedX11 ? "src/x11/java" : "src/nox11/java"
+
     compileOptions {
         // Flag to enable support for the new language APIs
         coreLibraryDesugaringEnabled true
@@ -124,7 +142,12 @@ android {
 
     packagingOptions {
         jniLibs {
-            useLegacyPackaging true
+            // Embedded Termux:X11 dlopen()s its library straight from the APK, which needs uncompressed libs.
+            useLegacyPackaging !embedX11
+        }
+        resources {
+            // Bouncy Castle jars (used by sshj) ship the same metadata files.
+            excludes += ["META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/BCKEY.DSA", "META-INF/BCKEY.SF", "META-INF/DEPENDENCIES"]
         }
     }
 

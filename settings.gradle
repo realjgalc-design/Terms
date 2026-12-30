@@ -1,1 +1,13 @@
 include ':app', ':termux-shared', ':terminal-emulator', ':terminal-view'
+
+// Fork: build Termux:X11 into the app when its source is present (scripts/setup-embedded-x11.sh).
+// Only its `lorie` library is used; the app's own APK serves as the X server's class path, so the
+// separate Termux:X11 app and termux-x11-nightly package are not needed.
+def x11Dir = file('external/termux-x11')
+if (new File(x11Dir, 'lorie/build.gradle').exists()) {
+    include ':lorie', ':shell-loader:stub'
+    project(':lorie').projectDir = new File(x11Dir, 'lorie')
+    // ':shell-loader' only exists as the parent of the stub that lorie compiles against.
+    project(':shell-loader').projectDir = file('x11-host/shell-loader')
+    project(':shell-loader:stub').projectDir = new File(x11Dir, 'shell-loader/stub')
+}

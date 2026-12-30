@@ -63,6 +63,8 @@ public class SshManagerActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.ssh_add_button).setOnClickListener(v -> showEditor(null));
+        findViewById(R.id.ssh_vnc_button).setOnClickListener(v ->
+            startActivity(new android.content.Intent(this, com.termux.app.vnc.VncServersActivity.class)));
         findViewById(R.id.ssh_generate_key_button).setOnClickListener(v -> {
             startActivity(SshLauncher.buildIntent(this, null, SshLauncher.MODE_KEYGEN));
             finish();
@@ -76,6 +78,7 @@ public class SshManagerActivity extends AppCompatActivity {
     }
 
     private void reload() {
+        com.termux.app.sftp.SftpDocumentsProvider.notifyRootsChanged(this);
         mConnections.clear();
         mConnections.addAll(SshConnectionStore.loadSorted());
         mAdapter.notifyDataSetChanged();
@@ -90,28 +93,19 @@ public class SshManagerActivity extends AppCompatActivity {
     }
 
     private void showActions(@NonNull SshConnection c) {
-        String[] items = {
-            getString(R.string.ssh_action_connect),
-            getString(R.string.ssh_action_sftp),
-            getString(R.string.ssh_action_copy_id),
-            getString(R.string.ssh_action_edit),
-            getString(R.string.ssh_action_duplicate),
-            getString(R.string.ssh_action_pin),
-            getString(R.string.ssh_action_delete),
-        };
+        List<String> labels = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        labels.add(getString(R.string.ssh_action_connect)); actions.add(() -> open(c, SshLauncher.MODE_SSH));
+        if (c.useMosh) { labels.add(getString(R.string.ssh_action_connect_plain)); actions.add(() -> open(c, SshLauncher.MODE_SSH_PLAIN)); }
+        labels.add(getString(R.string.ssh_action_sftp)); actions.add(() -> open(c, SshLauncher.MODE_SFTP));
+        labels.add(getString(R.string.ssh_action_copy_id)); actions.add(() -> open(c, SshLauncher.MODE_COPY_ID));
+        labels.add(getString(R.string.ssh_action_edit)); actions.add(() -> showEditor(c));
+        labels.add(getString(R.string.ssh_action_duplicate)); actions.add(() -> showEditor(c.copy()));
+        labels.add(getString(R.string.ssh_action_pin)); actions.add(() -> SshLauncher.requestPinnedShortcut(this, c));
+        labels.add(getString(R.string.ssh_action_delete)); actions.add(() -> confirmDelete(c));
         new AlertDialog.Builder(this)
             .setTitle(c.getDisplayName())
-            .setItems(items, (d, which) -> {
-                switch (which) {
-                    case 0: open(c, SshLauncher.MODE_SSH); break;
-                    case 1: open(c, SshLauncher.MODE_SFTP); break;
-                    case 2: open(c, SshLauncher.MODE_COPY_ID); break;
-                    case 3: showEditor(c); break;
-                    case 4: showEditor(c.copy()); break;
-                    case 5: SshLauncher.requestPinnedShortcut(this, c); break;
-                    case 6: confirmDelete(c); break;
-                }
-            })
+            .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
             .show();
     }
 
@@ -121,6 +115,7 @@ public class SshManagerActivity extends AppCompatActivity {
             .setPositiveButton(R.string.ssh_action_delete, (d, w) -> {
                 try {
                     SshConnectionStore.delete(c.id);
+                    if (SshSecretStore.isSupported()) SshSecretStore.delete(this, c.id);
                 } catch (IOException e) {
                     Toast.makeText(this, getString(R.string.ssh_error_save, e.getMessage()), Toast.LENGTH_LONG).show();
                 }
@@ -149,6 +144,25 @@ public class SshManagerActivity extends AppCompatActivity {
         CheckBox keepAlive = form.findViewById(R.id.ssh_check_keepalive);
         CheckBox compression = form.findViewById(R.id.ssh_check_compression);
         CheckBox agent = form.findViewById(R.id.ssh_check_agent);
+        CheckBox mosh = form.findViewById(R.id.ssh_check_mosh);
+        EditText passphrase = form.findViewById(R.id.ssh_field_passphrase);
+        CheckBox passphraseLocked = form.findViewById(R.id.ssh_check_passphrase_locked);
+        CheckBox forgetPassphrase = form.findViewById(R.id.ssh_check_forget_passphrase);
+        final boolean hadSecret = SshSecretStore.isSupported() && SshSecretStore.has(this, c.id);
+        if (!SshSecretStore.isSupported()) {
+            passphrase.setVisibility(View.GONE);
+            passphraseLocked.setVisibility(View.GONE);
+        } else {
+            if (hadSecret) {
+                passphrase.setHint(R.string.ssh_hint_passphrase_saved);
+                forgetPassphrase.setVisibility(View.VISIBLE);
+                passphraseLocked.setChecked(SshSecretStore.isLocked(this, c.id));
+            }
+            if (!SshSecretStore.canLock(this)) {
+                passphraseLocked.setChecked(false);
+                passphraseLocked.setEnabled(false);
+            }
+        }
         View advanced = form.findViewById(R.id.ssh_advanced_section);
         form.findViewById(R.id.ssh_advanced_toggle).setOnClickListener(v ->
             advanced.setVisibility(advanced.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
@@ -166,6 +180,7 @@ public class SshManagerActivity extends AppCompatActivity {
         keepAlive.setChecked(c.keepAlive);
         compression.setChecked(c.compression);
         agent.setChecked(c.forwardAgent);
+        mosh.setChecked(c.useMosh);
         if (!c.jumpHost.isEmpty() || !c.localForwards.isEmpty() || !c.dynamicForwards.isEmpty()
             || !c.remoteCommand.isEmpty() || !c.extraArgs.isEmpty())
             advanced.setVisibility(View.VISIBLE);
@@ -212,20 +227,58 @@ public class SshManagerActivity extends AppCompatActivity {
             c.keepAlive = keepAlive.isChecked();
             c.compression = compression.isChecked();
             c.forwardAgent = agent.isChecked();
+            c.useMosh = mosh.isChecked();
 
             if (!c.isValid()) {
                 if (c.host.isEmpty() || c.host.contains(" ")) host.setError(getString(R.string.ssh_error_host));
                 else port.setError(getString(R.string.ssh_error_port));
                 return;
             }
-            try {
-                SshConnectionStore.put(c);
-            } catch (IOException e) {
-                Toast.makeText(this, getString(R.string.ssh_error_save, e.getMessage()), Toast.LENGTH_LONG).show();
-                return;
+            String newSecret = passphrase.getText().toString();
+            boolean locked = passphraseLocked.isChecked() && passphraseLocked.isEnabled();
+            Runnable persist = () -> {
+                c.hasStoredPassphrase = SshSecretStore.isSupported() && SshSecretStore.has(this, c.id);
+                try {
+                    SshConnectionStore.put(c);
+                } catch (IOException e) {
+                    Toast.makeText(this, getString(R.string.ssh_error_save, e.getMessage()), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                dialog.dismiss();
+                reload();
+            };
+
+            if (!SshSecretStore.isSupported()) {
+                persist.run();
+            } else if (forgetPassphrase.isChecked()) {
+                SshSecretStore.delete(this, c.id);
+                persist.run();
+            } else if (!newSecret.isEmpty() || (hadSecret && locked != SshSecretStore.isLocked(this, c.id))) {
+                // New passphrase, or the lock option changed and the old one must be re-encrypted.
+                Runnable store = () -> {
+                    try {
+                        String secret = newSecret.isEmpty() ? SshSecretStore.get(this, c.id) : newSecret;
+                        if (secret != null) SshSecretStore.put(this, c.id, secret, locked);
+                        if (locked) Toast.makeText(this, R.string.ssh_note_locked_not_in_picker, Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, getString(R.string.ssh_error_secret, e.getMessage()), Toast.LENGTH_LONG).show();
+                    }
+                    persist.run();
+                };
+                boolean needsUnlock = locked || (hadSecret && newSecret.isEmpty() && SshSecretStore.isLocked(this, c.id));
+                if (needsUnlock) {
+                    SshSecretStore.unlock(this, getString(R.string.ssh_unlock_save_title), new SshSecretStore.UnlockCallback() {
+                        @Override public void onUnlocked() { store.run(); }
+                        @Override public void onFailed(@NonNull CharSequence reason) {
+                            Toast.makeText(SshManagerActivity.this, reason, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                } else {
+                    store.run();
+                }
+            } else {
+                persist.run();
             }
-            dialog.dismiss();
-            reload();
         }));
         dialog.show();
     }

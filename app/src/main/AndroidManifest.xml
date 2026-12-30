@@ -47,6 +47,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="false"
         android:theme="@style/Theme.TermuxApp.DayNight.DarkActionBar"
+        tools:replace="android:name"
         tools:targetApi="m">
 
         <activity
@@ -108,6 +109,21 @@
             android:label="@string/ssh_title"
             android:parentActivityName=".app.TermuxActivity"
             android:theme="@style/Theme.TermuxApp.DayNight.DarkActionBar" />
+
+        <activity
+            android:name=".app.vnc.VncServersActivity"
+            android:exported="false"
+            android:label="@string/vnc_title"
+            android:theme="@style/Theme.TermuxApp.DayNight.DarkActionBar" />
+
+        <!-- Not exported, but reachable from Termux shells (same uid) for the vnc command with its native option. -->
+        <activity
+            android:name=".app.vnc.VncActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.TermuxApp.DayNight.NoActionBar"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <!-- Not exported: started by the app itself and by `am start` from Termux shells, which run as the app's own uid. -->
         <activity
@@ -175,6 +191,19 @@
         <provider
             android:name=".filepicker.TermuxDocumentsProvider"
             android:authorities="${TERMUX_PACKAGE_NAME}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
+        <!-- Fork: saved SSH servers in the system file picker, over SFTP. -->
+        <provider
+            android:name=".app.sftp.SftpDocumentsProvider"
+            android:authorities="${TERMUX_PACKAGE_NAME}.sftp"
+            android:enabled="@bool/sftp_provider_enabled"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">

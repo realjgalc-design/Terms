@@ -1,0 +1,5 @@
+#!@TERMUX_PREFIX@/bin/sh
+# Installed by the Termux app: hands a saved key passphrase to ssh-add exactly once.
+[ -n "$TERMUX_APP_SECRET_FILE" ] && [ -f "$TERMUX_APP_SECRET_FILE" ] || exit 1
+cat "$TERMUX_APP_SECRET_FILE"
+rm -f "$TERMUX_APP_SECRET_FILE"

@@ -53,9 +53,15 @@ public class ForkHelperScripts {
         for (String name : COMMANDS)
             writeIfChanged(context, name, new File(bin, name), 0700);
 
+        File libexec = new File(TermuxConstants.TERMUX_LIBEXEC_PREFIX_DIR_PATH, "termux-app");
+        if (libexec.isDirectory() || libexec.mkdirs())
+            writeIfChanged(context, "askpass", new File(libexec, "askpass"), 0700);
+
         File profileD = new File(TermuxConstants.TERMUX_ETC_PREFIX_DIR_PATH, "profile.d");
-        if (profileD.isDirectory() || profileD.mkdirs())
+        if (profileD.isDirectory() || profileD.mkdirs()) {
             writeIfChanged(context, "profile-x11.sh", new File(profileD, "termux-app-x11.sh"), 0600);
+            writeIfChanged(context, "profile-ssh-agent.sh", new File(profileD, "termux-app-ssh-agent.sh"), 0600);
+        }
     }
 
     private static void writeIfChanged(@NonNull Context context, @NonNull String asset, @NonNull File target, int mode) throws IOException {
@@ -86,7 +92,9 @@ public class ForkHelperScripts {
         try (InputStream in = context.getAssets().open(ASSET_DIR + "/" + name)) {
             String text = new String(readAll(in), StandardCharsets.UTF_8)
                 .replace("@TERMUX_PREFIX@", TermuxConstants.TERMUX_PREFIX_DIR_PATH)
-                .replace("@PACKAGE@", TermuxConstants.TERMUX_PACKAGE_NAME);
+                .replace("@PACKAGE@", TermuxConstants.TERMUX_PACKAGE_NAME)
+                .replace("@EMBEDDED_X11@", com.termux.BuildConfig.EMBEDDED_X11 ? "1" : "0")
+                .replace("@APK_PATH@", context.getApplicationInfo().sourceDir);
             return text.getBytes(StandardCharsets.UTF_8);
         }
     }

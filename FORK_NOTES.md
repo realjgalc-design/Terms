@@ -62,11 +62,56 @@ Install the `universal` or `arm64-v8a` APK.
 - **Shortcut:** debug builds of termux-app, Termux:API and Termux:X11 all use the same public test key (`testkey_untrusted.jks`, identical in each repo). So a debug build of this fork works with the **GitHub release/debug APKs** of Termux:API and Termux:X11 as they are. It will **not** work with F-Droid or Play Store plugins; uninstall those.
 - The test key is public, so anyone could sign an "update" for these apps. For daily use, create your own keystore and sign the fork and the plugins you use with it (rebuild each plugin with the same `signingConfigs`).
 
-## Suggested next steps (not built yet)
-1. **SFTP in the Android file picker**: a DocumentsProvider backed by an SSH library (e.g. sshj) so each saved server shows up in the system Files app and in every app's file picker. The natural follow-up to this work.
-2. **Built-in X11**: Termux:X11's `lorie` module is already built as a library that a host app can embed, with the host's application id. Embedding it in this app makes X11 a tab of Termux itself with no second APK. It needs minSdk 24, the Kotlin plugin and the CMake/NDK build, so it's a bigger change than the `x11` command here.
-3. **VNC viewer as a native screen** (instead of TigerVNC inside X11), with saved VNC servers next to saved SSH connections.
-4. **Mosh support** per connection (roaming mobile connections); `mosh` is already packaged.
-5. **Encrypted secrets**: passphrases kept in the Android Keystore with biometric unlock, fed to `ssh-agent`.
-6. **Session restore**: reopen saved SSH tabs after the app is killed.
-7. Phone, SMS and camera: better left to Termux:API (`termux-sms-send`, `termux-telephony-call`, `termux-camera-photo`) than rebuilt, since they need dangerous permissions.
+## Round 2 (branch `round-2`)
+
+### SFTP servers in the Android file picker
+Every saved SSH connection appears as a location in the system Files app and in any app's
+"Open" / "Save as" picker (Android 7+). Browse, open, save, create folders, rename and delete on
+the server directly.
+- Uses the connection's key (or `~/.ssh/id_ed25519`, `id_ecdsa`, `id_rsa`) and jump host.
+- Host keys are checked against `~/.ssh/known_hosts`. A server you have never connected to from
+  the terminal is refused: connect once with Connect, accept the key, then it works.
+- A key whose passphrase is locked behind your fingerprint can't be used here (there is no screen
+  to ask on), so such servers are hidden from the picker.
+
+### Saved key passphrases (Android Keystore)
+In a connection's editor, type the key passphrase. It is encrypted with a Keystore key and stored
+in the app's private storage, never in the Termux home. By default it is locked: Connect asks for
+your fingerprint, face or screen lock first. On connect the key is loaded into one shared
+`ssh-agent` (socket `$PREFIX/var/run/termux-app-ssh-agent.sock`), and new shells export
+`SSH_AUTH_SOCK` for it, so `ssh`, `scp`, `git` and `rsync` in the terminal reuse the unlocked key.
+
+### Mosh
+Tick "Use mosh" on a connection to connect with mosh (keeps the session through network changes
+and sleep). Long-press offers "Connect with plain SSH" too. The server needs `mosh-server`.
+
+### Reopen SSH tabs after Android kills Termux
+Tabs opened from the SSH screen are remembered. If Android kills the app, the next start asks
+"Reopen SSH sessions?" with the list. Tabs you closed yourself are not offered.
+
+### Built-in VNC viewer
+SSH screen → **VNC servers**. Save servers (address like `192.168.1.20:1` or `host::5901`),
+optionally "Connect through" a saved SSH connection, which tunnels inside the app (no `ssh -L`
+needed). Password is saved encrypted if you choose. In the viewer: tap = click, long press =
+right click, drag = drag, two fingers = scroll, pinch = zoom; bottom bar has Keyboard, Pan, Ctrl,
+Alt, Esc, Tab, arrows, Paste, Disconnect. From the shell: `vnc --native pc:1` or
+`vnc --native --ssh homelab localhost:1`. Plain `vnc` still opens TigerVNC inside X11.
+Supports VNC password auth and Raw/CopyRect/ZRLE (tested against x11vnc: pixel-exact).
+
+### Built-in X11
+Termux:X11's `lorie` library can be compiled into this app, so there is no second APK and no
+`termux-x11-nightly` package. The X server runs from this app's own APK.
+- Build: run `scripts/setup-embedded-x11.sh` (clones termux-x11 with its submodules into
+  `external/termux-x11`), then build as usual. Without that folder the app builds as before and
+  uses the separate Termux:X11 app. The CI workflow builds both: the `-x11-` artifact is the
+  embedded one.
+- Use: `x11 xfce4-session`, `x11 firefox`, `vnc host:1`, or long-press the terminal → "Open X11
+  desktop". The first run installs `xkeyboard-config`. A "Termux:X11" launcher icon also appears.
+- The embedded build needs Android 7+ (minSdk 24) and can't be combined with the apt-android-5
+  bootstrap.
+- **Not built or run yet**: this is wired up from Termux:X11's own embedding support, but its
+  native build could only be tried by the CI. If the `-x11-` build fails, the regular build is
+  unaffected.
+
+## Still left to Termux:API
+Phone, SMS and camera: `termux-sms-send`, `termux-telephony-call`, `termux-camera-photo`.
