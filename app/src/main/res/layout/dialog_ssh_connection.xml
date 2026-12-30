@@ -50,6 +50,34 @@
             android:importantForAutofill="no"
             android:inputType="text|textNoSuggestions" />
 
+        <EditText
+            android:id="@+id/ssh_field_passphrase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_hint_passphrase"
+            android:importantForAutofill="no"
+            android:inputType="textPassword" />
+
+        <CheckBox
+            android:id="@+id/ssh_check_passphrase_locked"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="@string/ssh_label_passphrase_locked" />
+
+        <CheckBox
+            android:id="@+id/ssh_check_forget_passphrase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ssh_label_forget_passphrase"
+            android:visibility="gone" />
+
+        <CheckBox
+            android:id="@+id/ssh_check_mosh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ssh_label_mosh" />
+
         <TextView
             android:id="@+id/ssh_advanced_toggle"
             android:layout_width="match_parent"

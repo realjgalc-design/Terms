@@ -53,9 +53,15 @@ public class ForkHelperScripts {
         for (String name : COMMANDS)
             writeIfChanged(context, name, new File(bin, name), 0700);
 
+        File libexec = new File(TermuxConstants.TERMUX_LIBEXEC_PREFIX_DIR_PATH, "termux-app");
+        if (libexec.isDirectory() || libexec.mkdirs())
+            writeIfChanged(context, "askpass", new File(libexec, "askpass"), 0700);
+
         File profileD = new File(TermuxConstants.TERMUX_ETC_PREFIX_DIR_PATH, "profile.d");
-        if (profileD.isDirectory() || profileD.mkdirs())
+        if (profileD.isDirectory() || profileD.mkdirs()) {
             writeIfChanged(context, "profile-x11.sh", new File(profileD, "termux-app-x11.sh"), 0600);
+            writeIfChanged(context, "profile-ssh-agent.sh", new File(profileD, "termux-app-ssh-agent.sh"), 0600);
+        }
     }
 
     private static void writeIfChanged(@NonNull Context context, @NonNull String asset, @NonNull File target, int mode) throws IOException {

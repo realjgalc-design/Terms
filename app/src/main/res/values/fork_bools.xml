@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SFTP in the file picker uses sshj, which needs Android 7 or newer. -->
+    <bool name="sftp_provider_enabled">false</bool>
+</resources>

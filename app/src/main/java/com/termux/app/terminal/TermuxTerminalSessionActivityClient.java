@@ -392,22 +392,25 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
      * Open a new session that runs {@code executablePath} with {@code arguments} instead of the
      * login shell, in $HOME. Used by the SSH connection manager.
      */
-    public void addNewSessionWithCommand(String executablePath, String[] arguments, String sessionName) {
+    @Nullable
+    public TerminalSession addNewSessionWithCommand(String executablePath, String[] arguments, String sessionName) {
         TermuxService service = mActivity.getTermuxService();
-        if (service == null) return;
+        if (service == null) return null;
 
         if (service.getTermuxSessionsSize() >= MAX_SESSIONS) {
             new AlertDialog.Builder(mActivity).setTitle(R.string.title_max_terminals_reached).setMessage(R.string.msg_max_terminals_reached)
                 .setPositiveButton(android.R.string.ok, null).show();
-            return;
+            return null;
         }
 
         TermuxSession newTermuxSession = service.createTermuxSession(executablePath, arguments, null,
             TermuxConstants.TERMUX_HOME_DIR_PATH, false, sessionName);
-        if (newTermuxSession == null) return;
+        if (newTermuxSession == null) return null;
 
-        setCurrentSession(newTermuxSession.getTerminalSession());
+        TerminalSession session = newTermuxSession.getTerminalSession();
+        setCurrentSession(session);
         mActivity.getDrawer().closeDrawers();
+        return session;
     }
 
     public void setCurrentStoredSession() {

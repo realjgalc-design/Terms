@@ -39,6 +39,13 @@ public class SshConnection {
     public boolean compression = false;
     public boolean keepAlive = true;
     public boolean forwardAgent = false;
+    /** Connect with mosh (survives network changes and sleep) instead of plain ssh. */
+    public boolean useMosh = false;
+    /**
+     * Whether a key passphrase is kept in {@link SshSecretStore}. The secret itself is never in
+     * this object or in the JSON file.
+     */
+    public boolean hasStoredPassphrase = false;
     public long lastUsed = 0;
 
     @NonNull
@@ -72,6 +79,17 @@ public class SshConnection {
 
     public boolean isValid() {
         return !host.trim().isEmpty() && port > 0 && port < 65536 && !host.trim().contains(" ");
+    }
+
+    /** The configured private key, else the first default key that exists, else null. */
+    @androidx.annotation.Nullable
+    public String getIdentityFileOrDefault(@NonNull String homeDir) {
+        if (!identityFile.trim().isEmpty()) return resolvePath(identityFile.trim(), homeDir);
+        for (String name : new String[]{"id_ed25519", "id_ecdsa", "id_rsa"}) {
+            java.io.File f = new java.io.File(homeDir + "/.ssh/" + name);
+            if (f.isFile()) return f.getAbsolutePath();
+        }
+        return null;
     }
 
     /** Options shared by ssh, sftp and ssh-copy-id, as "-o Key=Value" style arguments. */
@@ -119,6 +137,38 @@ public class SshConnection {
         args.add(getDestination());
         if (hasCommand) args.add(remoteCommand.trim());
         return args;
+    }
+
+    /**
+     * mosh arguments. mosh starts the session over ssh, so the ssh options (port, key, jump host)
+     * go into --ssh. Port forwards and agent forwarding are not supported by mosh.
+     */
+    @NonNull
+    public List<String> buildMoshArgs(@NonNull String homeDir) {
+        StringBuilder ssh = new StringBuilder("ssh");
+        List<String> opts = commonOptions(homeDir);
+        if (port != 22) {
+            opts.add("-p");
+            opts.add(String.valueOf(port));
+        }
+        for (String o : opts) ssh.append(' ').append(shellQuote(o));
+        List<String> args = new ArrayList<>();
+        args.add("--ssh=" + ssh);
+        args.add(getDestination());
+        if (!remoteCommand.trim().isEmpty()) {
+            args.add("--");
+            args.add("sh");
+            args.add("-c");
+            args.add(remoteCommand.trim());
+        }
+        return args;
+    }
+
+    /** Quote for a POSIX shell, as mosh passes --ssh through one. */
+    @NonNull
+    static String shellQuote(@NonNull String s) {
+        if (s.matches("[A-Za-z0-9_./=:@%+-]+")) return s;
+        return "'" + s.replace("'", "'\\''") + "'";
     }
 
     @NonNull
@@ -197,6 +247,7 @@ public class SshConnection {
             SshConnection c = fromJson(toJson());
             c.id = UUID.randomUUID().toString();
             c.lastUsed = 0;
+            c.hasStoredPassphrase = false; // Secrets are per connection id and are not copied.
             return c;
         } catch (JSONException e) {
             throw new IllegalStateException(e);
@@ -220,6 +271,8 @@ public class SshConnection {
         o.put("compression", compression);
         o.put("keepAlive", keepAlive);
         o.put("forwardAgent", forwardAgent);
+        o.put("useMosh", useMosh);
+        o.put("hasStoredPassphrase", hasStoredPassphrase);
         o.put("lastUsed", lastUsed);
         return o;
     }
@@ -241,6 +294,8 @@ public class SshConnection {
         c.compression = o.optBoolean("compression", false);
         c.keepAlive = o.optBoolean("keepAlive", true);
         c.forwardAgent = o.optBoolean("forwardAgent", false);
+        c.useMosh = o.optBoolean("useMosh", false);
+        c.hasStoredPassphrase = o.optBoolean("hasStoredPassphrase", false);
         c.lastUsed = o.optLong("lastUsed", 0);
         return c;
     }

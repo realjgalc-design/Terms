@@ -32,6 +32,7 @@ import com.termux.app.files.FilesMenu;
 import com.termux.app.files.ForkHelperScripts;
 import com.termux.app.ssh.SshLauncher;
 import com.termux.app.ssh.SshManagerActivity;
+import com.termux.app.ssh.SshSessionTracker;
 import com.termux.app.terminal.TermuxActivityRootView;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.terminal.io.TermuxTerminalExtraKeys;
@@ -413,8 +414,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                         }
                         mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null);
                         ForkHelperScripts.installAsync(TermuxActivity.this);
-                        // A saved SSH connection shortcut opened on a cold start: open it after the first shell.
-                        if (!launchFailsafe) SshLauncher.handleIntent(TermuxActivity.this, intent);
+                        if (!launchFailsafe) {
+                            // Saved SSH tabs lost when Android killed the app: offer to reopen them.
+                            offerSshSessionRestore();
+                            // A saved SSH connection shortcut opened on a cold start: open it after the first shell.
+                            SshLauncher.handleIntent(TermuxActivity.this, intent);
+                        }
                     } catch (WindowManager.BadTokenException e) {
                         // Activity finished - ignore.
                     }
@@ -593,6 +598,27 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             getDrawer().closeDrawers();
             showFilesMenu();
         });
+    }
+
+    private void offerSshSessionRestore() {
+        final java.util.List<SshSessionTracker.Entry> pending = SshSessionTracker.takePending(this);
+        if (pending.isEmpty()) return;
+        StringBuilder names = new StringBuilder();
+        for (SshSessionTracker.Entry e : pending) {
+            com.termux.app.ssh.SshConnection c = com.termux.app.ssh.SshConnectionStore.get(e.connectionId);
+            if (c == null) continue;
+            names.append("• ").append(c.getDisplayName());
+            if (SshLauncher.MODE_SFTP.equals(e.mode)) names.append(" (SFTP)");
+            names.append('\n');
+        }
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.ssh_restore_title)
+            .setMessage(getString(R.string.ssh_restore_message, names.toString().trim()))
+            .setPositiveButton(R.string.ssh_restore_action, (d, w) -> {
+                for (SshSessionTracker.Entry e : pending) SshLauncher.open(this, e.connectionId, e.mode);
+            })
+            .setNegativeButton(R.string.ssh_restore_dismiss, null)
+            .show();
     }
 
     private void showFilesMenu() {

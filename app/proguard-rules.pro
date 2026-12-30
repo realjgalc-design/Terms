@@ -10,3 +10,16 @@
 -dontobfuscate
 #-renamesourcefileattribute SourceFile
 #-keepattributes SourceFile,LineNumberTable
+
+# Fork: sshj and Bouncy Castle use reflection (algorithm factories, JCE provider services).
+-keep class net.schmizz.** { *; }
+-keep class com.hierynomus.** { *; }
+-keep class org.bouncycastle.** { *; }
+-keep class net.i2p.crypto.eddsa.** { *; }
+-dontwarn net.schmizz.**
+-dontwarn com.hierynomus.**
+-dontwarn org.bouncycastle.**
+-dontwarn net.i2p.crypto.eddsa.**
+-dontwarn org.slf4j.**
+-dontwarn javax.naming.**
+-dontwarn sun.security.**

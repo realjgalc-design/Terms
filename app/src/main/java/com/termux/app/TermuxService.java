@@ -649,6 +649,9 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
 
             mShellManager.mTermuxSessions.remove(termuxSession);
 
+            // The tab ended normally, so it should not be offered for reopening.
+            com.termux.app.ssh.SshSessionTracker.remove(this, termuxSession.getTerminalSession().mHandle);
+
             // Notify {@link TermuxSessionsListViewController} that sessions list has been updated if
             // activity in is foreground
             if (mTermuxTerminalSessionActivityClient != null)
