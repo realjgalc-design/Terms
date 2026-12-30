@@ -37,3 +37,6 @@ local.properties
 .swp
 ehthumbs.db
 Thumbs.db
+
+# Fork: Termux:X11 source fetched by scripts/setup-embedded-x11.sh
+/external/

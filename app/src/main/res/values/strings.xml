@@ -241,6 +241,7 @@
     <string name="action_files">Files</string>
     <string name="action_context_ssh_connections">SSH connections</string>
     <string name="action_context_files">Import / export files</string>
+    <string name="action_context_x11">Open X11 desktop</string>
     <string name="ssh_title">SSH connections</string>
     <string name="ssh_title_add">New connection</string>
     <string name="ssh_title_edit">Edit connection</string>

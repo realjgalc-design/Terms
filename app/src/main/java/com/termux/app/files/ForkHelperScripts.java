@@ -92,7 +92,9 @@ public class ForkHelperScripts {
         try (InputStream in = context.getAssets().open(ASSET_DIR + "/" + name)) {
             String text = new String(readAll(in), StandardCharsets.UTF_8)
                 .replace("@TERMUX_PREFIX@", TermuxConstants.TERMUX_PREFIX_DIR_PATH)
-                .replace("@PACKAGE@", TermuxConstants.TERMUX_PACKAGE_NAME);
+                .replace("@PACKAGE@", TermuxConstants.TERMUX_PACKAGE_NAME)
+                .replace("@EMBEDDED_X11@", com.termux.BuildConfig.EMBEDDED_X11 ? "1" : "0")
+                .replace("@APK_PATH@", context.getApplicationInfo().sourceDir);
             return text.getBytes(StandardCharsets.UTF_8);
         }
     }

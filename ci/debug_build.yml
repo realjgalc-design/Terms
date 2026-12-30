@@ -15,7 +15,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package_variant: [ apt-android-7, apt-android-5 ]
+        include:
+          - package_variant: apt-android-7
+            x11: external
+          - package_variant: apt-android-5
+            x11: external
+          # Fork: a second Android 7+ build with Termux:X11 built into the app.
+          - package_variant: apt-android-7
+            x11: embedded
 
     steps:
       - name: Clone repository
@@ -26,6 +33,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Fetch Termux:X11 to build it into the app
+        if: ${{ matrix.x11 == 'embedded' }}
+        run: bash scripts/setup-embedded-x11.sh
 
       - name: Build APKs
         shell: bash {0}
@@ -49,7 +60,7 @@ jobs:
           fi
 
           APK_DIR_PATH="./app/build/outputs/apk/debug"
-          APK_VERSION_TAG="$RELEASE_VERSION_NAME-${{ env.PACKAGE_VARIANT }}-github-debug" # Note the "-", GITHUB_SHA will already have "+" before it
+          APK_VERSION_TAG="$RELEASE_VERSION_NAME-${{ env.PACKAGE_VARIANT }}${{ matrix.x11 == 'embedded' && '-x11' || '' }}-github-debug" # Note the "-", GITHUB_SHA will already have "+" before it
           APK_BASENAME_PREFIX="termux-app_$APK_VERSION_TAG"
 
           # Used by attachment steps later
