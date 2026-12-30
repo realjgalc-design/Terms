@@ -101,7 +101,7 @@ Supports VNC password auth and Raw/CopyRect/ZRLE (tested against x11vnc: pixel-e
 ### Built-in X11
 Termux:X11's `lorie` library can be compiled into this app, so there is no second APK and no
 `termux-x11-nightly` package. The X server runs from this app's own APK.
-- Build: run `scripts/setup-embedded-x11.sh` (clones termux-x11 with its submodules into
+- Build: run `scripts/setup-embedded-x11.sh` (clones termux-x11 v1.03.06 with its submodules into
   `external/termux-x11`), then build as usual. Without that folder the app builds as before and
   uses the separate Termux:X11 app. The CI workflow builds both: the `-x11-` artifact is the
   embedded one.
