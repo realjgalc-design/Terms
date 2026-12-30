@@ -1,7 +1,6 @@
 package com.termux.app.sftp;
 
 import android.content.Context;
-import android.system.Os;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -202,11 +201,9 @@ public class SftpSessions {
     @NonNull
     private static String defaultUser(@NonNull SshConnection c) {
         if (!c.user.trim().isEmpty()) return c.user.trim();
-        try {
-            return Os.getpwuid(Os.getuid()).pw_name;
-        } catch (Exception e) {
-            return "root";
-        }
+        // Same name `whoami` prints in Termux: u<user>_a<app number>, e.g. u0_a123.
+        int uid = android.os.Process.myUid();
+        return "u" + (uid / 100000) + "_a" + (uid % 100000 - 10000);
     }
 
     @NonNull
