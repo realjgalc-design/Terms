@@ -109,6 +109,21 @@
             android:parentActivityName=".app.TermuxActivity"
             android:theme="@style/Theme.TermuxApp.DayNight.DarkActionBar" />
 
+        <activity
+            android:name=".app.vnc.VncServersActivity"
+            android:exported="false"
+            android:label="@string/vnc_title"
+            android:theme="@style/Theme.TermuxApp.DayNight.DarkActionBar" />
+
+        <!-- Not exported, but reachable from Termux shells (same uid) for the vnc command with its native option. -->
+        <activity
+            android:name=".app.vnc.VncActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.TermuxApp.DayNight.NoActionBar"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
         <!-- Not exported: started by the app itself and by `am start` from Termux shells, which run as the app's own uid. -->
         <activity
             android:name=".app.files.FileTransferActivity"

@@ -84,15 +84,37 @@ public class SftpSessions {
     /** A live session for this connection, connecting if needed. */
     @NonNull
     public static Session get(@NonNull Context context, @NonNull String connectionId) throws IOException {
+        return get(context, connectionId, false);
+    }
+
+    /**
+     * @param allowLocked also use a fingerprint-locked passphrase. Only valid right after
+     *                    SshSecretStore.unlock() succeeded, i.e. from a screen.
+     */
+    @NonNull
+    public static Session get(@NonNull Context context, @NonNull String connectionId, boolean allowLocked) throws IOException {
         synchronized (SESSIONS) {
             Session s = SESSIONS.get(connectionId);
             if (s != null && s.isAlive()) return s;
             if (s != null) s.close();
             SshConnection c = SshConnectionStore.get(connectionId);
             if (c == null) throw new IOException("This saved connection no longer exists");
-            s = open(context, c);
+            s = open(context, c, allowLocked);
             SESSIONS.put(connectionId, s);
             return s;
+        }
+    }
+
+    /** A TCP stream to host:port opened from the SSH server (like ssh -L), e.g. for VNC. */
+    @NonNull
+    public static net.schmizz.sshj.connection.channel.direct.DirectConnection openTunnel(
+        @NonNull Context context, @NonNull String connectionId, @NonNull String host, int port, boolean allowLocked) throws IOException {
+        Session s = get(context, connectionId, allowLocked);
+        try {
+            return s.client.newDirectConnection(host, port);
+        } catch (IOException e) {
+            invalidate(connectionId);
+            throw e;
         }
     }
 
@@ -117,7 +139,7 @@ public class SftpSessions {
     }
 
     @NonNull
-    private static Session open(@NonNull Context context, @NonNull SshConnection c) throws IOException {
+    private static Session open(@NonNull Context context, @NonNull SshConnection c, boolean allowLocked) throws IOException {
         ensureCrypto();
         String home = SshConnectionStore.HOME;
         String keyPath = c.getIdentityFileOrDefault(home);
@@ -125,7 +147,7 @@ public class SftpSessions {
 
         char[] passphrase = null;
         if (c.hasStoredPassphrase && SshSecretStore.isSupported()) {
-            if (SshSecretStore.isLocked(context, c.id))
+            if (!allowLocked && SshSecretStore.isLocked(context, c.id))
                 throw new IOException("The key passphrase is locked with your fingerprint, so it can't be used here.");
             try {
                 String p = SshSecretStore.get(context, c.id);

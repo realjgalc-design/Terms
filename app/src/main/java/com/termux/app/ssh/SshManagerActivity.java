@@ -63,6 +63,8 @@ public class SshManagerActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.ssh_add_button).setOnClickListener(v -> showEditor(null));
+        findViewById(R.id.ssh_vnc_button).setOnClickListener(v ->
+            startActivity(new android.content.Intent(this, com.termux.app.vnc.VncServersActivity.class)));
         findViewById(R.id.ssh_generate_key_button).setOnClickListener(v -> {
             startActivity(SshLauncher.buildIntent(this, null, SshLauncher.MODE_KEYGEN));
             finish();
